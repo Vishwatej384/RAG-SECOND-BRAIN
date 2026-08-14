@@ -1,6 +1,11 @@
 from fastapi import FastAPI
+from pydantic import BaseModel
 
 app = FastAPI()
+
+
+class DocumentCreate(BaseModel):
+    title: str
 
 
 @app.get("/")
@@ -12,4 +17,12 @@ def home():
 def get_documents():
     return {
         "documents": []
+    }
+
+
+@app.post("/documents")
+def create_document(document: DocumentCreate):
+    return {
+        "message": "Document received",
+        "document": document
     }
