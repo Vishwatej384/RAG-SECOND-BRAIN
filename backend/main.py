@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
+from sqlalchemy import text
+from backend.database import engine
 
 app = FastAPI()
 
