@@ -28,3 +28,9 @@ def create_document(document: DocumentCreate):
         "message": "Document received",
         "document": document
     }
+    
+@app.get("/db-test")
+def database_test():
+    with engine.connect() as connection:
+        result = connection.execute(text("SELECT 1"))
+        return {"database": result.scalar()}
