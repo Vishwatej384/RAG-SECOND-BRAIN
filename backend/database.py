@@ -2,9 +2,12 @@ import os
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy import text
+
+from backend.models import Base
+
 
 load_dotenv()
+
 
 DATABASE_URL = (
     f"postgresql+psycopg://"
@@ -14,8 +17,8 @@ DATABASE_URL = (
     f"{os.getenv('POSTGRES_DB')}"
 )
 
+
 engine = create_engine(DATABASE_URL)
 
-with engine.connect() as connection:
-    result = connection.execute(text("SELECT 1"))
-    print(result.scalar())
+
+Base.metadata.create_all(bind=engine)
