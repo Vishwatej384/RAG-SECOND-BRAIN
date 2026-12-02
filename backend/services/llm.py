@@ -138,6 +138,36 @@ class LLMClient:
         if self.settings.llm_provider == "openai_compatible":
             api_key = self.settings.embed_api_key or self.settings.openai_api_key
             base_url = (self.settings.embed_base_url or self.settings.openai_base_url).rstrip("/")
+
+            if base_url == "https://generativelanguage.googleapis.com/v1beta/openai":
+                model = self.settings.embed_model
+                vectors = []
+
+                async with httpx.AsyncClient(timeout=60.0) as client:
+                    for i in range(0, len(texts), 16):
+                        response = await client.post(
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:batchEmbedContents",
+                            headers={"x-goog-api-key": api_key},
+                            json={
+                                "requests": [
+                                    {
+                                        "model": f"models/{model}",
+                                        "content": {"parts": [{"text": t}]},
+                                        "outputDimensionality": self.settings.embed_dimensions
+                                    }
+                                    for t in texts[i:i + 16]
+                                ]
+                            }
+                        )
+                        response.raise_for_status()
+
+                        for item in response.json()["embeddings"]:
+                            v = item["values"]
+                            norm = sum(x*x for x in v)**0.5 or 1
+                            vectors.append([x/norm for x in v])
+
+                return vectors
+
             headers = {"Authorization": f"Bearer {api_key}"}
             async with httpx.AsyncClient(timeout=60.0) as client:
                 resp = await client.post(
@@ -279,9 +309,7 @@ class LLMClient:
             ollama_stream_payload["think"] = think
 
         splitter = ThinkStreamSplitter()
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(connect=10.0, read=180.0, write=30.0, pool=10.0)
-        ) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(connect=10.0, read=180.0, write=30.0, pool=30.0)) as client:
             async with client.stream(
                 "POST",
                 f"{self.settings.ollama_base_url}/api/chat",
